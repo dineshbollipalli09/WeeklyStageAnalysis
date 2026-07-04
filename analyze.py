@@ -22,10 +22,52 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
-import pandas_ta as ta
 import yfinance as yf
 
 NIFTY_TICKER = "^NSEI"
+
+
+# --- Manual indicator implementations (no pandas_ta dependency) ---
+# pandas_ta is unmaintained and its only PyPI release is incompatible with
+# numpy>=2.0 (it references the removed numpy.NaN attribute). These are
+# standard Wilder-smoothed formulas, not approximations of the concept.
+
+def wilder_smooth(series: pd.Series, length: int) -> pd.Series:
+    return series.ewm(alpha=1 / length, adjust=False, min_periods=length).mean()
+
+
+def rsi(close: pd.Series, length: int = 14) -> pd.Series:
+    delta = close.diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+    avg_gain = wilder_smooth(gain, length)
+    avg_loss = wilder_smooth(loss, length)
+    rs = avg_gain / avg_loss.replace(0, np.nan)
+    return 100 - (100 / (1 + rs))
+
+
+def true_range(high: pd.Series, low: pd.Series, close: pd.Series) -> pd.Series:
+    prev_close = close.shift(1)
+    ranges = pd.concat(
+        [high - low, (high - prev_close).abs(), (low - prev_close).abs()], axis=1
+    )
+    return ranges.max(axis=1)
+
+
+def atr(high: pd.Series, low: pd.Series, close: pd.Series, length: int = 14) -> pd.Series:
+    return wilder_smooth(true_range(high, low, close), length)
+
+
+def adx(high: pd.Series, low: pd.Series, close: pd.Series, length: int = 14) -> pd.Series:
+    up_move = high.diff()
+    down_move = -low.diff()
+    plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
+    minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
+    tr_smooth = wilder_smooth(true_range(high, low, close), length)
+    plus_di = 100 * wilder_smooth(pd.Series(plus_dm, index=high.index), length) / tr_smooth
+    minus_di = 100 * wilder_smooth(pd.Series(minus_dm, index=high.index), length) / tr_smooth
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    return wilder_smooth(dx, length)
 
 
 def fetch_daily(ticker: str, period: str = "3y") -> pd.DataFrame:
@@ -44,9 +86,9 @@ def to_weekly(daily: pd.DataFrame) -> pd.DataFrame:
 
 
 def chandelier_exit(weekly: pd.DataFrame, atr_len: int = 22, mult: float = 3.0) -> pd.Series:
-    atr = ta.atr(weekly["High"], weekly["Low"], weekly["Close"], length=atr_len)
+    atr_series = atr(weekly["High"], weekly["Low"], weekly["Close"], length=atr_len)
     highest_high = weekly["High"].rolling(atr_len).max()
-    return highest_high - mult * atr
+    return highest_high - mult * atr_series
 
 
 def classify_stage(close: float, ma30: pd.Series) -> str:
@@ -76,9 +118,8 @@ def analyze_ticker(ticker: str, nifty_weekly: pd.DataFrame) -> dict:
     high_252 = daily["High"].rolling(252).max().iloc[-1]
     low_252 = daily["Low"].rolling(252).min().iloc[-1]
 
-    rsi14 = ta.rsi(weekly["Close"], length=14).iloc[-1]
-    adx_df = ta.adx(weekly["High"], weekly["Low"], weekly["Close"], length=14)
-    adx14 = adx_df["ADX_14"].iloc[-1]
+    rsi14 = rsi(weekly["Close"], length=14).iloc[-1]
+    adx14 = adx(weekly["High"], weekly["Low"], weekly["Close"], length=14).iloc[-1]
 
     ma30 = weekly["Close"].rolling(30).mean()
     stage = classify_stage(close, ma30)
