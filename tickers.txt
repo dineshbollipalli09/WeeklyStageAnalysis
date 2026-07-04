@@ -1,0 +1,39 @@
+# One NSE ticker per line, no .NS suffix (script adds it).
+# PLACEHOLDER — replace with your full 35-stock watchlist.
+# Only these 8 are confirmed from past sessions as Stage 2 actionable setups.
+Mahindra & Mahindra
+TD Power Systems
+Time TechnoPlast
+Rategain Travel Technologies Ltd
+Tara Chand Infralogistic Solutions Ltd
+One 97 Communications Ltd
+Narayana Hrudayalaya Ltd
+India Shelter Finance Corporation Ltd
+Gravita India Ltd
+GPIL
+Denta Water & Infra Solutions
+CSB Bank Ltd
+ACME Solar Holdings Ltd
+Adani Ports & Special Economic Zone Ltd
+Caplin Point Laboratories Ltd
+Carysil Ltd
+Entero Healthcare Solutions Ltd
+Garware Hi Tech Films Ltd
+Privi Speciality Chemicals Ltd
+Sambhv Steel Tubes Ltd
+Sansera Engineering Ltd
+Samhi Hotels Ltd
+SG Finserve Ltd
+Transrail Lighting Ltd
+Interarch Building Solutions Ltd
+Concord Biotech Ltd
+Saregama India Ltd
+Shilpa Medicare Ltd
+Innova Captab Ltd
+Hindustan Zinc Ltd
+Cyient DLM Ltd
+HBL Engineering Ltd
+Centum Electronics Ltd
+PNGS Reva Diamond Jewellery Limited
+Venus Pipes & Tubes Ltd
+Shivalik Bimetal Controls Ltd
